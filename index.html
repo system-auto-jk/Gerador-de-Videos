@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Vídeos</title>
+    <style>
+        :root {
+            --primary-color: #FF0000;
+            --bg-color: #0f0f0f;
+            --card-bg: #1f1f1f;
+            --text-color: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-area {
+            border: 2px dashed #555;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-section {
+            margin-bottom: 15px;
+        }
+
+        .preview-info {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        .phone-frame {
+            display: inline-block;
+            position: relative;
+            background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+            border-radius: 40px;
+            padding: 20px 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            margin: 0 auto;
+        }
+
+        .phone-screen {
+            position: relative;
+            width: 280px;
+            height: 500px;
+            background-color: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 20px;
+            background: #000;
+            border-radius: 10px;
+            z-index: 2;
+        }
+
+        .phone-speaker {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+        }
+
+        .preview-container {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 177.78%; /* Default for 9:16 (vertical) */
+            background-color: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #666;
+            z-index: 1;
+        }
+
+        .preview-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: none;
+            z-index: 0;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background-color: #2a2a2a;
+            color: white;
+        }
+
+        .media-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .media-item {
+            width: 80px;
+            height: 80px;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+            background: #333;
+        }
+
+        .media-item img, .media-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .media-item video {
+            object-fit: cover;
+        }
+
+        .progress-container {
+            margin: 15px 0;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: #333;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .error-message {
+            background: #ff4444;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .format-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .format-option {
+            padding: 15px;
+            border: 2px solid #444;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .format-option.active {
+            border-color: var(--primary-color);
+            background-color: rgba(255, 0, 0, 0.1);
+        }
+
+        .transition-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .transition-option {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #444;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .transition-option.active {
+            border-color: var(--primary-color);
+        }
+
+        .media-info {
+            background: #2a2a2a;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+            font-size: 12px;
+            color: #ccc;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-video"></i> Gerador de Vídeos</h1>
+            <p>Crie vídeos em múltiplos formatos combinando imagens e vídeos</p>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2><i class="fas fa-images"></i> Conteúdo</h2>
+                
+                <div class="form-group">
+                    <label>Imagens e Vídeos</label>
+                    <div class="upload-area" id="mediaUpload">
+                        <i class="fas fa-cloud-upload-alt" style="font-size: 40px; margin-bottom: 10px;"></i>
+                        <p>Clique para selecionar imagens ou vídeos</p>
+                        <input type="file" id="mediaInput" multiple accept="image/*,video/*" style="display: none;">
+                    </div>
+                    <div class="media-list" id="mediaList"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Áudio (Opcional)</label>
+                    <div class="upload-area" id="audioUpload">
+                        <i class="fas fa-music" style="font-size: 40px; margin-bottom: 10px;"></i>
+                        <p>Clique para selecionar áudio</p>
+                        <input type="file" id="audioInput" accept="audio/*" style="display: none;">
+                    </div>
+                    <div id="audioInfo"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="imageDuration">Duração por Imagem (segundos)</label>
+                    <input type="number" id="imageDuration" min="1" max="10" value="3">
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-cog"></i> Configurações</h2>
+                
+                <div class="form-group">
+                    <label>Formato de Saída</label>
+                    <div class="format-options">
+                        <div class="format-option active" data-width="1080" data-height="1920">
+                            <div>Stories</div>
+                            <small>1080x1920</small>
+                        </div>
+                        <div class="format-option" data-width="1080" data-height="1080">
+                            <div>Quadrado</div>
+                            <small>1080x1080</small>
+                        </div>
+                        <div class="format-option" data-width="1080" data-height="1350">
+                            <div>Vertical 4:5</div>
+                            <small>1080x1350</small>
+                        </div>
+                        <div class="format-option" data-width="1920" data-height="1080">
+                            <div>YouTube HD</div>
+                            <small>1920x1080</small>
+                        </div>
+                        <div class="format-option" data-width="1080" data-height="566">
+                            <div>Paisagem</div>
+                            <small>1080x566</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Transição</label>
+                    <div class="transition-options">
+                        <div class="transition-option active" data-transition="fade">
+                            <i class="fas fa-exchange-alt"></i>
+                            <div>Fade</div>
+                        </div>
+                        <div class="transition-option" data-transition="slide">
+                            <i class="fas fa-arrows-alt-h"></i>
+                            <div>Slide</div>
+                        </div>
+                        <div class="transition-option" data-transition="zoom">
+                            <i class="fas fa-search-plus"></i>
+                            <div>Zoom</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><i class="fas fa-play-circle"></i> Prévia</h2>
+            
+            <div class="preview-section">
+                <div class="preview-info">
+                    Prévia: <span id="previewDims">1080x1920</span>
+                </div>
+                <div class="phone-frame">
+                    <div class="phone-screen">
+                        <div class="phone-notch"></div>
+                        <div class="phone-speaker"></div>
+                        <div class="preview-container" id="previewContainer">
+                            <div class="preview-placeholder" id="previewPlaceholder">
+                                <i class="fas fa-film" style="font-size: 40px; margin-bottom: 10px;"></i>
+                                <p>Seu vídeo aparecerá aqui</p>
+                            </div>
+                            <video class="preview-video" id="previewVideo" controls></video>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress" id="progressBar"></div>
+                </div>
+                <div id="progressStatus">Processando...</div>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div style="text-align: center;">
+                <button class="btn" id="generateBtn">
+                    <i class="fas fa-cogs"></i> Gerar Vídeo
+                </button>
+                <button class="btn" id="downloadBtn" disabled>
+                    <i class="fas fa-download"></i> Baixar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Elementos
+        const mediaInput = document.getElementById('mediaInput');
+        const mediaUpload = document.getElementById('mediaUpload');
+        const mediaList = document.getElementById('mediaList');
+        const audioInput = document.getElementById('audioInput');
+        const audioUpload = document.getElementById('audioUpload');
+        const audioInfo = document.getElementById('audioInfo');
+        const generateBtn = document.getElementById('generateBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const previewVideo = document.getElementById('previewVideo');
+        const previewPlaceholder = document.getElementById('previewPlaceholder');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressStatus = document.getElementById('progressStatus');
+        const errorMessage = document.getElementById('errorMessage');
+        const previewDims = document.getElementById('previewDims');
+        const previewContainer = document.getElementById('previewContainer');
+
+        // Configurações
+        let mediaFiles = [];
+        let audioFile = null;
+        let selectedWidth = 1080;
+        let selectedHeight = 1920;
+        let selectedTransition = 'fade';
+        let videoUrl = null;
+
+        // Inicializar preview
+        updatePreviewAspect();
+
+        // Eventos
+        mediaUpload.addEventListener('click', () => mediaInput.click());
+        mediaInput.addEventListener('change', handleMediaUpload);
+        audioUpload.addEventListener('click', () => audioInput.click());
+        audioInput.addEventListener('change', handleAudioUpload);
+        generateBtn.addEventListener('click', generateVideo);
+
+        // Formatos
+        document.querySelectorAll('.format-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.format-option').forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+                selectedWidth = parseInt(option.dataset.width);
+                selectedHeight = parseInt(option.dataset.height);
+                updatePreviewAspect();
+            });
+        });
+
+        // Transições
+        document.querySelectorAll('.transition-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.transition-option').forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+                selectedTransition = option.dataset.transition;
+            });
+        });
+
+        // Funções
+        function updatePreviewAspect() {
+            const aspectRatio = selectedHeight / selectedWidth;
+            previewContainer.style.paddingBottom = `${aspectRatio * 100}%`;
+            previewDims.textContent = `${selectedWidth}x${selectedHeight}`;
+        }
+
+        function handleMediaUpload(e) {
+            const files = Array.from(e.target.files);
+            mediaFiles = files;
+            updateMediaList();
+        }
+
+        function handleAudioUpload(e) {
+            audioFile = e.target.files[0];
+            if (audioFile) {
+                audioInfo.innerHTML = `<div class="media-info">
+                    <i class="fas fa-file-audio"></i> ${audioFile.name} (${(audioFile.size/1024/1024).toFixed(1)}MB)
+                </div>`;
+            } else {
+                audioInfo.innerHTML = '';
+            }
+        }
+
+        function updateMediaList() {
+            mediaList.innerHTML = '';
+            mediaFiles.forEach((file, index) => {
+                const div = document.createElement('div');
+                div.className = 'media-item';
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        div.innerHTML = `<img src="${e.target.result}" alt="Mídia ${index+1}">`;
+                    };
+                    reader.readAsDataURL(file);
+                } else if (file.type.startsWith('video/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const video = document.createElement('video');
+                        video.src = e.target.result;
+                        video.muted = true;
+                        video.loop = true;
+                        div.appendChild(video);
+                    };
+                    reader.readAsDataURL(file);
+                }
+                mediaList.appendChild(div);
+            });
+        }
+
+        async function generateVideo() {
+            if (mediaFiles.length === 0) {
+                showError('Selecione pelo menos um arquivo de mídia (imagem ou vídeo)');
+                return;
+            }
+
+            // Configurar interface
+            progressContainer.style.display = 'block';
+            progressBar.style.width = '0%';
+            generateBtn.disabled = true;
+            previewPlaceholder.style.display = 'none';
+            previewVideo.style.display = 'block';
+            hideError();
+
+            try {
+                const formData = new FormData();
+                
+                // Adicionar mídias
+                mediaFiles.forEach(file => formData.append('media', file));
+                
+                // Adicionar áudio se existir
+                if (audioFile) formData.append('audio', audioFile);
+                
+                // Adicionar configurações
+                formData.append('duration', document.getElementById('imageDuration').value);
+                formData.append('transition', selectedTransition);
+                formData.append('width', selectedWidth);
+                formData.append('height', selectedHeight);
+
+                // Simular progresso
+                const progressInterval = setInterval(() => {
+                    const current = parseInt(progressBar.style.width) || 0;
+                    if (current < 90) progressBar.style.width = (current + 10) + '%';
+                }, 500);
+
+                // Enviar para servidor
+                const response = await fetch('http://localhost:3000/generate-video', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                clearInterval(progressInterval);
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Erro no servidor');
+                }
+
+                // Processar resposta
+                const videoBlob = await response.blob();
+                videoUrl = URL.createObjectURL(videoBlob);
+                
+                // Mostrar vídeo
+                progressBar.style.width = '100%';
+                progressStatus.textContent = 'Concluído!';
+                previewVideo.src = videoUrl;
+                previewVideo.load();
+                
+                // Habilitar download
+                downloadBtn.disabled = false;
+                downloadBtn.onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = videoUrl;
+                    a.download = `video-${selectedWidth}x${selectedHeight}.mp4`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+
+            } catch (error) {
+                showError('Erro: ' + error.message);
+                previewVideo.style.display = 'none';
+                previewPlaceholder.style.display = 'block';
+                progressContainer.style.display = 'none';
+            } finally {
+                generateBtn.disabled = false;
+            }
+        }
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorMessage.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+
+        // Limpar URL ao descarregar
+        window.addEventListener('beforeunload', () => {
+            if (videoUrl) URL.revokeObjectURL(videoUrl);
+        });
+    </script>
+</body>
+</html>

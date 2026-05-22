@@ -1,0 +1,6 @@
+file 'C:\Users\syste\OneDrive\Área de Trabalho\short fast\uploads\1761264874759-ChatGPT Image 23 de out. de 2025, 16_35_31.png'
+duration 3
+file 'C:\Users\syste\OneDrive\Área de Trabalho\short fast\uploads\1761264874775-image.jpg.jpg'
+duration 3
+file 'C:\Users\syste\OneDrive\Área de Trabalho\short fast\uploads\1761264874778-image (1).jpg'
+duration 3
